@@ -1,0 +1,41 @@
+@use '../../../styles/variables' as *;
+
+.title {
+  margin: 0 0 $spacing-2;
+  font-size: $font-size-body1;
+  font-weight: $font-weight-medium;
+}
+
+.empty {
+  margin: 0;
+  font-size: $font-size-body2;
+  color: $color-text-secondary;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-2;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-2;
+  flex-wrap: wrap;
+}
+
+.link {
+  color: $color-primary;
+  font-size: $font-size-body2;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  gap: $spacing-1;
+}

@@ -43,6 +43,7 @@ import type {
 import { ApiError } from '../types/api.types';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
+import { AgentCasesPanel } from '../components/composed/AgentCasesPanel';
 import styles from './PropertyDetail.module.scss';
 
 type PropertyType = 'House' | 'Flat' | 'Studio' | 'Bungalow' | 'Terraced' | 'Semi-Detached' | 'Detached' | 'Maisonette' | 'Commercial';
@@ -363,6 +364,7 @@ export const PropertyDetail: React.FC = () => {
                 )}
               </Card.Content>
             </Card>
+            <AgentCasesPanel propertyId={property.id} />
           </div>
         )}
 

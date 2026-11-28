@@ -22,6 +22,7 @@ const Transactions = lazy(() => import('./pages/Transactions').then(m => ({ defa
 const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
 const Events = lazy(() => import('./pages/Events').then(m => ({ default: m.Events })));
 const Documents = lazy(() => import('./pages/Documents').then(m => ({ default: m.Documents })));
+const Agent = lazy(() => import('./pages/Agent').then(m => ({ default: m.Agent })));
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
 const Users = lazy(() => import('./pages/Users').then(m => ({ default: m.Users })));
 const BankAccounts = lazy(() => import('./pages/admin/BankAccounts').then(m => ({ default: m.BankAccounts })));
@@ -120,6 +121,10 @@ export const router = createBrowserRouter([
       {
         path: 'documents',
         element: <LazyPage Component={Documents} />,
+      },
+      {
+        path: 'agent',
+        element: <LazyPage Component={Agent} />,
       },
       {
         path: 'settings',
