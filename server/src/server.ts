@@ -4,6 +4,7 @@
 import './loadEnv.js';
 import { createApp } from './app.js';
 import { initGraphQL } from './graphql/index.js';
+import { startAgent } from './agent/index.js';
 
 console.log('[startup] Starting server...');
 console.log('[startup] Node version:', process.version);
@@ -18,6 +19,13 @@ console.log('[startup] Database URL:', process.env.DATABASE_URL);
 
     console.log('[startup] App created successfully');
     console.log('[startup] Attempting to listen on 0.0.0.0:' + PORT);
+
+    const agentWorker = startAgent();
+    const shutdown = () => {
+      void (agentWorker?.stop() ?? Promise.resolve()).finally(() => process.exit(0));
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`[startup] SUCCESS: Server running on http://0.0.0.0:${PORT}`);

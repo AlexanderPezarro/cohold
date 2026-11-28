@@ -34,6 +34,9 @@ export function accountConfig(
 }
 
 export const imapSmtpFactory: MailProviderFactory = {
+  forAccount(config: MailAccountConfig): MailProvider {
+    return new ImapSmtpMailProvider(config);
+  },
   async forUser(userId: string): Promise<MailProvider | null> {
     const row = await prisma.integration.findUnique({
       where: { userId_type: { userId, type: 'imap' } },

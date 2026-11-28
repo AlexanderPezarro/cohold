@@ -107,6 +107,9 @@ export class InMemoryMailProvider implements MailProvider {
 export class FakeMailFactory implements MailProviderFactory {
   providers = new Map<string, InMemoryMailProvider>();
   constructor(private readonly shared?: InMemoryMailProvider) {}
+  forAccount(): MailProvider {
+    return this.shared ?? new InMemoryMailProvider();
+  }
   forUser(userId: string): Promise<MailProvider | null> {
     if (this.shared) return Promise.resolve(this.shared);
     return Promise.resolve(this.providers.get(userId) ?? null);

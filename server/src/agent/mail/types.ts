@@ -59,6 +59,8 @@ export interface MailProvider {
 
 export interface MailProviderFactory {
   forUser(userId: string): Promise<MailProvider | null>;
+  /** A provider for a not-yet-saved account, used by the Settings "test connection" button. */
+  forAccount(config: import('./imapSmtp.js').MailAccountConfig): MailProvider;
 }
 
 /** The SMTP conversation may have delivered the mail; never resend automatically. */
