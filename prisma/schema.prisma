@@ -520,6 +520,8 @@ model AgentAction {
   rejectionReason  String?   @map("rejection_reason")
   /// Pre-generated RFC Message-ID, set before SMTP for at-most-once sends.
   messageId        String?   @map("message_id")
+  /// Makes proposing idempotent across job retries (unique when set).
+  dedupeKey        String?   @unique @map("dedupe_key")
   error            String?
   result           String?
   createdAt        DateTime  @default(now()) @map("created_at")
