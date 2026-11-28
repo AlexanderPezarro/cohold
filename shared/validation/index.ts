@@ -194,3 +194,12 @@ export {
 
 // AI estate agent
 export * from './agent/index.js';
+
+// Monzo Settings Validation
+export {
+  httpsOrLocalhostUrl,
+  MonzoSettingsUpdateSchema,
+  MonzoSettingsSchema,
+  type MonzoSettingsUpdate,
+  type MonzoSettingsResponse,
+} from './monzoSettings.validation.js';
