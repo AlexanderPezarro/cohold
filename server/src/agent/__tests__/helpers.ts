@@ -107,3 +107,39 @@ export async function createPropertyWithTenant(
   });
   return { property, tenant, lease };
 }
+
+/** Connects a (fake) IMAP integration so executors can resolve the From address. */
+export async function connectMail(userId: string, fromAddress = 'landlord@example.com') {
+  const { splitCredentials } = await import('../mail/credentials.js');
+  const { config, encryptedCredentials } = splitCredentials({
+    imapHost: 'imap.example.com',
+    imapPort: 993,
+    imapSecure: true,
+    smtpHost: 'smtp.example.com',
+    smtpPort: 465,
+    smtpSecure: true,
+    username: fromAddress,
+    password: 'secret',
+    fromAddress,
+    fromName: 'Alex Landlord',
+    draftsFolder: 'Drafts',
+    sentFolder: 'Sent',
+  });
+  return prisma.integration.create({
+    data: { userId, type: 'imap', config: JSON.stringify(config), encryptedCredentials },
+  });
+}
+
+export const triageFixture = (over: Record<string, unknown> = {}) => ({
+  category: 'repair',
+  urgency: 'routine',
+  trade: 'plumber',
+  summary: 'The kitchen tap is dripping.',
+  title: 'Dripping kitchen tap',
+  categoryConfidence: 0.95,
+  propertyConfidence: 0.9,
+  propertyIndex: 0,
+  evidenceAttachments: [],
+  accessWindows: null,
+  ...over,
+});

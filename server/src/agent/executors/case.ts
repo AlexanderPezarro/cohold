@@ -1,17 +1,9 @@
 import prisma from '../../db/client.js';
 import { registerExecutor } from '../executors.js';
+import type { InboundEmailPayload } from '../inbound.js';
 import { mayEmailNow, getSettings } from '../settings.js';
 
-export interface InboundEmailPayload {
-  messageId: string | null;
-  inReplyTo: string | null;
-  references: string[];
-  from: string;
-  to: string | null;
-  subject: string;
-  body: string;
-  attachments: { filename: string; contentType: string; size: number }[];
-}
+export type { InboundEmailPayload };
 
 function messageData(caseId: string, email: InboundEmailPayload) {
   return {
