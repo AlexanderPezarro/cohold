@@ -3,6 +3,7 @@ import prisma from '../../db/client.js';
 import { registerAllExecutors } from '../executors/index.js';
 import { setServices, type AgentServices } from '../services.js';
 import type { LandlordAlert } from '../notifier.js';
+import { FakeLlm } from '../llm/fake.js';
 
 export interface FakeNotifier {
   alerts: LandlordAlert[];
@@ -26,14 +27,16 @@ export function makeNotifier(): FakeNotifier {
 export function installServices(extra: Partial<AgentServices> = {}) {
   const notifier = makeNotifier();
   const clock = { now: new Date('2026-12-01T12:00:00Z') };
+  const llm = new FakeLlm();
   const services = {
     notifier,
+    llm,
     now: () => clock.now,
     ...extra,
   } as AgentServices;
   registerAllExecutors();
   setServices(services);
-  return { services, notifier, clock };
+  return { services, notifier, clock, llm };
 }
 
 export async function resetAgentTables() {

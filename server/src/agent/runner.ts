@@ -34,27 +34,31 @@ export async function processJob(job: AgentJobRow): Promise<'done' | 'failed' | 
     gate: createGate(job.userId, run.id),
     services: getServices(),
   };
+  const runOnFailure = async (error: unknown) => {
+    if (!workflow.onFailure) return;
+    try {
+      await workflow.onFailure(base, error);
+    } catch (hookError) {
+      console.error('[agent] onFailure hook failed:', hookError);
+    }
+  };
   try {
     await workflow.run({ ...base, log });
     await finishRun(run.id, 'succeeded');
     await completeJob(job.id);
     return 'done';
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     if (error instanceof NeedsAttentionError) {
-      // The workflow handled it (flagged for the landlord); the job is finished.
-      await finishRun(run.id, 'needs_attention', error.message);
+      // Flagged for the landlord; the job is finished. The safety net still gets
+      // its chance (an unclassifiable emergency email must still alert).
+      await finishRun(run.id, 'needs_attention', message);
+      await runOnFailure(error);
       await completeJob(job.id);
       return 'done';
     }
-    const message = error instanceof Error ? error.message : String(error);
     await finishRun(run.id, 'failed', message);
-    if (workflow.onFailure) {
-      try {
-        await workflow.onFailure(base, error);
-      } catch (hookError) {
-        console.error('[agent] onFailure hook failed:', hookError);
-      }
-    }
+    await runOnFailure(error);
     return failJob(job, error, isRetryable(error));
   }
 }
