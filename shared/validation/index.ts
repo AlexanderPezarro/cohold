@@ -191,3 +191,6 @@ export {
   type CreateApiKey,
   type RevokeApiKey,
 } from './apiKey.validation.js';
+
+// AI estate agent
+export * from './agent/index.js';
