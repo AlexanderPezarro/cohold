@@ -92,8 +92,9 @@ model Tenant {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
-  leases Lease[]
-  cases  Case[]
+  leases       Lease[]
+  cases        Case[]
+  emailAliases TenantEmailAlias[]
 
   @@map("tenants")
 }
@@ -675,4 +676,18 @@ model CaseContractor {
   @@index([caseId])
   @@index([contractorId])
   @@map("case_contractors")
+}
+
+/// Extra sender addresses a tenant may write from (partner, work email).
+model TenantEmailAlias {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  email     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@index([email])
+  @@map("tenant_email_aliases")
 }

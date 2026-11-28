@@ -4,6 +4,7 @@ import { registerAllExecutors } from '../executors/index.js';
 import { setServices, type AgentServices } from '../services.js';
 import type { LandlordAlert } from '../notifier.js';
 import { FakeLlm } from '../llm/fake.js';
+import { FakeMailFactory, InMemoryMailProvider } from '../mail/fake.js';
 
 export interface FakeNotifier {
   alerts: LandlordAlert[];
@@ -28,15 +29,17 @@ export function installServices(extra: Partial<AgentServices> = {}) {
   const notifier = makeNotifier();
   const clock = { now: new Date('2026-12-01T12:00:00Z') };
   const llm = new FakeLlm();
+  const mailbox = new InMemoryMailProvider();
   const services = {
     notifier,
     llm,
+    mail: new FakeMailFactory(mailbox),
     now: () => clock.now,
     ...extra,
   } as AgentServices;
   registerAllExecutors();
   setServices(services);
-  return { services, notifier, clock, llm };
+  return { services, notifier, clock, llm, mailbox };
 }
 
 export async function resetAgentTables() {
@@ -50,6 +53,7 @@ export async function resetAgentTables() {
   await prisma.agentSettings.deleteMany();
   await prisma.contractor.deleteMany();
   await prisma.integration.deleteMany();
+  await prisma.tenantEmailAlias.deleteMany();
   await prisma.lease.deleteMany();
   await prisma.tenant.deleteMany();
   await prisma.propertyOwnership.deleteMany();
@@ -85,9 +89,11 @@ export async function createPropertyWithTenant(
       lastName: 'Tenant',
       email: opts.tenantEmail ?? 'tina@example.com',
       phone: '07000000000',
-      notes: opts.aliasEmail ? `aliases: ${opts.aliasEmail}` : null,
     },
   });
+  if (opts.aliasEmail) {
+    await prisma.tenantEmailAlias.create({ data: { tenantId: tenant.id, email: opts.aliasEmail } });
+  }
   const start = new Date();
   start.setFullYear(start.getFullYear() - 1);
   const lease = await prisma.lease.create({
