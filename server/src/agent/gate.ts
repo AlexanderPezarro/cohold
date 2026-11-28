@@ -13,7 +13,12 @@ import { getSettings } from './settings.js';
 import type { ActionGate, ProposedAction, ProposeInput } from './types.js';
 
 /** Internal bookkeeping keeps running while the agent is paused ("intake still logs"). */
-const LOGGING_TYPES: ReadonlySet<ActionType> = new Set(['create_case', 'add_case_note']);
+const LOGGING_TYPES: ReadonlySet<ActionType> = new Set([
+  'create_case',
+  'add_case_note',
+  'save_shortlist',
+  'record_quote',
+]);
 
 function toProposed(row: AgentAction): ProposedAction {
   return {

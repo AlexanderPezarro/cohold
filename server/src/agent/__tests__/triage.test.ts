@@ -108,7 +108,8 @@ describe('tenant triage workflow', () => {
     await drain(ctx.clock.now);
     const c = await prisma.case.findFirstOrThrow();
     expect(c).toMatchObject({ urgency: 'emergency', trade: 'gas_engineer' });
-    expect(ctx.notifier.alerts).toHaveLength(1);
+    // The triage alert, then sourcing reporting that the empty directory has nobody to call.
+    expect(ctx.notifier.alerts).toHaveLength(2);
     expect(ctx.notifier.alerts[0].subject).toContain('EMERGENCY');
     expect(ctx.mailbox.sent[0].text).toContain('0800 111 999');
   });
@@ -120,13 +121,14 @@ describe('tenant triage workflow', () => {
     ctx.llm.on('triage', triageFixture({ urgency: 'emergency' }));
     await receive(userId, tenantId, { body: 'water is pouring through the ceiling' });
     await drain(ctx.clock.now);
-    expect(ctx.notifier.alerts).toHaveLength(1);
+    expect(ctx.notifier.alerts[0].subject).toContain('EMERGENCY');
     // Paused: intake still logs the case, but nothing is sent to the tenant.
     expect(await prisma.case.count()).toBe(1);
     expect(ctx.mailbox.sent).toHaveLength(0);
     const ack = await prisma.agentAction.findFirstOrThrow({ where: { type: 'send_ack' } });
     expect(ack.status).toBe('proposed');
-    expect(await prisma.agentJob.count({ where: { type: 'case.source_contractors' } })).toBe(0);
+    // Emergencies are still sourced while paused so the landlord gets a number to call.
+    expect(await prisma.agentJob.count({ where: { type: 'case.source_contractors' } })).toBe(1);
   });
 
   it('threads a reply onto the existing case without classifying again', async () => {

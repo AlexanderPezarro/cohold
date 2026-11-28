@@ -328,7 +328,9 @@ export const tenantTriageWorkflow: Workflow = {
         propertyId: picked.propertyId,
         tenantId: tenant.id,
         title: triage.title,
-        summary: triage.summary,
+        summary: triage.accessWindows
+          ? `${triage.summary}\nTenant availability: ${triage.accessWindows}`
+          : triage.summary,
         category,
         urgency,
         trade,
@@ -371,7 +373,8 @@ export const tenantTriageWorkflow: Workflow = {
           rationale: 'Acknowledge receipt to the tenant',
           dedupeKey: `ack:${key(ctx.job)}`,
         });
-        if (!(await getSettings(ctx.userId)).paused) {
+        // While paused only emergencies are sourced: the landlord still gets a number to call.
+        if (emergency || !(await getSettings(ctx.userId)).paused) {
           await enqueueJob({
             userId: ctx.userId,
             type: 'case.source_contractors',

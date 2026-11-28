@@ -34,6 +34,7 @@ export function installServices(extra: Partial<AgentServices> = {}) {
     notifier,
     llm,
     mail: new FakeMailFactory(mailbox),
+    contractorSources: [],
     now: () => clock.now,
     ...extra,
   } as AgentServices;

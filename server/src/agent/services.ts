@@ -1,3 +1,4 @@
+import type { ContractorSource } from './contractors/types.js';
 import type { LlmClient } from './llm/types.js';
 import type { MailProviderFactory } from './mail/types.js';
 import type { LandlordNotifier } from './notifier.js';
@@ -11,6 +12,8 @@ export interface AgentServices {
   notifier: LandlordNotifier;
   llm: LlmClient;
   mail: MailProviderFactory;
+  /** Paid/external contractor sources (Places, web search). The directory is always used. */
+  contractorSources: ContractorSource[];
   now(): Date;
 }
 

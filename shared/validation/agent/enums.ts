@@ -10,6 +10,8 @@ export const ACTION_TYPES = [
   'request_quote',
   'accept_quote',
   'add_contractor',
+  'save_shortlist',
+  'record_quote',
 ] as const;
 export const ActionTypeSchema = z.enum(ACTION_TYPES);
 export type ActionType = z.infer<typeof ActionTypeSchema>;
@@ -165,5 +167,19 @@ export const ACTION_DEFINITIONS: Record<ActionType, ActionDefinition> = {
     defaultMode: 'approve',
     locked: false,
     allowed: ['auto', 'approve', 'off'],
+  },
+  save_shortlist: {
+    label: 'Shortlist contractors',
+    risk: 'low',
+    defaultMode: 'auto',
+    locked: false,
+    allowed: ['auto', 'off'],
+  },
+  record_quote: {
+    label: 'Record a contractor quote',
+    risk: 'low',
+    defaultMode: 'auto',
+    locked: false,
+    allowed: ['auto', 'off'],
   },
 };

@@ -1,4 +1,5 @@
 import { registerCaseExecutors } from './case.js';
+import { registerContractorExecutors } from './contractors.js';
 import { registerMailExecutors } from './mail.js';
 
 let registered = false;
@@ -9,4 +10,5 @@ export function registerAllExecutors(): void {
   registered = true;
   registerCaseExecutors();
   registerMailExecutors();
+  registerContractorExecutors();
 }
