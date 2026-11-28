@@ -12,6 +12,7 @@ import type { Tenant, CreateTenantRequest, UpdateTenantRequest, Property } from 
 import { ApiError } from '../types/api.types';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
+import { AgentCasesPanel } from '../components/composed/AgentCasesPanel';
 import styles from './Tenants.module.scss';
 
 type TenantStatus = 'Prospective' | 'Active' | 'Former';
@@ -413,6 +414,7 @@ export const Tenants: React.FC = () => {
               fullWidth
             />
           </div>
+          {dialogMode === 'edit' && selectedTenant && <AgentCasesPanel tenantId={selectedTenant.id} />}
         </Dialog.Content>
         <Dialog.Actions>
           <Button variant="text" onClick={handleCloseDialog}>

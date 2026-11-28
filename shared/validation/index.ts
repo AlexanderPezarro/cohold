@@ -192,6 +192,9 @@ export {
   type RevokeApiKey,
 } from './apiKey.validation.js';
 
+// AI estate agent
+export * from './agent/index.js';
+
 // Monzo Settings Validation
 export {
   httpsOrLocalhostUrl,

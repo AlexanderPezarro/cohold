@@ -1,0 +1,107 @@
+@use '../styles/variables' as *;
+
+.page {
+  margin-bottom: $spacing-8;
+}
+
+.pageTitle {
+  font-size: $font-size-h4;
+  font-weight: $font-weight-regular;
+  line-height: $line-height-h4;
+  letter-spacing: $letter-spacing-h4;
+  color: $color-text-primary;
+  margin: 0 0 $spacing-4;
+}
+
+.tabs {
+  margin-bottom: $spacing-4;
+}
+
+.banner,
+.bannerError {
+  padding: $spacing-3 $spacing-4;
+  margin-bottom: $spacing-3;
+  border-radius: 4px;
+  font-size: $font-size-body2;
+  background: $color-accent;
+  border: 1px solid $color-accent-border;
+  color: $color-text-primary;
+
+  a {
+    color: $color-primary;
+    font-weight: 600;
+  }
+}
+
+.bannerError {
+  background: #fdecea;
+  border-color: $color-error;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-3;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-6 0;
+}
+
+.empty {
+  color: $color-text-secondary;
+}
+
+.subheading {
+  font-size: $font-size-body1;
+  font-weight: $font-weight-medium;
+  margin: $spacing-2 0;
+  color: $color-text-primary;
+}
+
+.rowBetween {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: $spacing-3;
+  flex-wrap: wrap;
+}
+
+.chips {
+  display: flex;
+  gap: $spacing-1;
+  flex-wrap: wrap;
+}
+
+.meta {
+  margin: $spacing-1 0 0;
+  color: $color-text-secondary;
+  font-size: $font-size-body2;
+}
+
+.errorText {
+  margin: $spacing-1 0 0;
+  color: $color-error;
+  font-size: $font-size-body2;
+}
+
+.caseTitle {
+  margin: 0;
+  font-size: $font-size-h6;
+  font-weight: $font-weight-medium;
+}
+
+.formRow {
+  margin-top: $spacing-3;
+  max-width: 260px;
+}
+
+.noteForm {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-2;
+  align-items: flex-start;
+  max-width: 600px;
+}

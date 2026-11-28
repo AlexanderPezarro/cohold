@@ -14,12 +14,14 @@ import {
   MessageSquare,
   Menu,
   Rocket,
+  Bot,
 } from 'lucide-react';
 import { AppBar } from './primitives/AppBar';
 import { Sidebar, type SidebarItem } from './primitives/Sidebar';
 import { Button } from './primitives/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { useOnboarding } from '../contexts/OnboardingContext';
+import { agentService } from '../services/api/agent.service';
 import { pendingTransactionsService } from '../services/api/pendingTransactions.service';
 import styles from './Layout.module.scss';
 
@@ -31,6 +33,7 @@ interface NavItemDef {
   path: string;
   adminOnly?: boolean;
   showBadge?: boolean;
+  showAgentBadge?: boolean;
 }
 
 const navigationItems: NavItemDef[] = [
@@ -41,6 +44,7 @@ const navigationItems: NavItemDef[] = [
   { label: 'Transactions', icon: <DollarSign size={20} />, path: '/transactions' },
   { label: 'Reports', icon: <BarChart3 size={20} />, path: '/finances/reports' },
   { label: 'Events', icon: <Calendar size={20} />, path: '/events' },
+  { label: 'Agent', icon: <Bot size={20} />, path: '/agent', showAgentBadge: true },
   { label: 'Documents', icon: <Folder size={20} />, path: '/documents' },
   { label: 'Pending Review', icon: <MessageSquare size={20} />, path: '/admin/pending-transactions', adminOnly: true, showBadge: true },
   { label: 'Users', icon: <ShieldCheck size={20} />, path: '/users', adminOnly: true },
@@ -54,6 +58,7 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [agentPending, setAgentPending] = useState(0);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_MQ).matches);
   const { user, logout, isAdmin } = useAuth();
   const { status: onboardingStatus } = useOnboarding();
@@ -85,6 +90,20 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     return () => clearInterval(interval);
   }, [isAdmin]);
 
+  useEffect(() => {
+    const fetchAgentPending = async () => {
+      try {
+        const status = await agentService.getStatus();
+        setAgentPending(status.pendingApprovals);
+      } catch {
+        // The agent is optional; a failing status call must not break the layout.
+      }
+    };
+    fetchAgentPending();
+    const interval = setInterval(fetchAgentPending, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
@@ -108,7 +127,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         label: item.label,
         icon: item.icon,
         path: item.path,
-        badge: item.showBadge ? pendingCount : undefined,
+        badge: item.showBadge ? pendingCount : item.showAgentBadge ? agentPending : undefined,
       })),
   ];
 

@@ -1,0 +1,67 @@
+@use '../../styles/variables' as *;
+
+.pause {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  font-size: $font-size-body2;
+  color: $color-text-primary;
+}
+
+.privacy,
+.hint {
+  font-size: $font-size-body2;
+  color: $color-text-secondary;
+  margin: 0 0 $spacing-3;
+}
+
+.privacy {
+  padding: $spacing-3;
+  background: $color-accent;
+  border: 1px solid $color-accent-border;
+  border-radius: 4px;
+}
+
+.heading {
+  font-size: $font-size-body1;
+  font-weight: $font-weight-medium;
+  margin: $spacing-4 0 $spacing-2;
+}
+
+.connected {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-3;
+  flex-wrap: wrap;
+  margin-bottom: $spacing-3;
+  font-size: $font-size-body2;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: $spacing-3;
+  margin-bottom: $spacing-3;
+}
+
+.buttons {
+  display: flex;
+  gap: $spacing-2;
+  margin: $spacing-3 0;
+}
+
+.testResult {
+  list-style: none;
+  margin: 0 0 $spacing-2;
+  padding: 0;
+  font-size: $font-size-body2;
+}
+
+.ok {
+  color: $color-success;
+}
+
+.bad {
+  color: $color-error;
+}

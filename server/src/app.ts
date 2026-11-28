@@ -28,6 +28,7 @@ import webhooksRouter from './routes/webhooks.js';
 import webhookStatusRouter from './routes/webhook-status.js';
 import matchingRulesRouter from './routes/matching-rules.js';
 import pendingTransactionsRouter from './routes/pending-transactions.js';
+import agentRouter from './routes/agent.routes.js';
 
 // ES module __dirname equivalent
 const __filename = fileURLToPath(import.meta.url);
@@ -206,6 +207,9 @@ export function createApp() {
 
   // Pending transactions routes
   app.use('/api/pending-transactions', pendingTransactionsRouter);
+
+  // AI estate agent routes (all behind requireAuth)
+  app.use('/api/agent', agentRouter);
 
   // Serve static files from React build in production
   if (process.env.NODE_ENV === 'production') {

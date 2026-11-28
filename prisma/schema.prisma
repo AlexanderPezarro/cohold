@@ -19,12 +19,20 @@ model User {
 
   propertyOwnerships  PropertyOwnership[]
   transactionSplits   TransactionSplit[]
-  paidTransactions    Transaction[]        @relation("PaidByUser")
-  settlementsFrom     Settlement[]         @relation("SettlementsFrom")
-  settlementsTo       Settlement[]         @relation("SettlementsTo")
+  paidTransactions    Transaction[]            @relation("PaidByUser")
+  settlementsFrom     Settlement[]             @relation("SettlementsFrom")
+  settlementsTo       Settlement[]             @relation("SettlementsTo")
   apiKeys             ApiKey[]
   passwordResetTokens PasswordResetToken[]
   onboardingSteps     OnboardingStepOverride[]
+  integrations        Integration[]
+  agentJobs           AgentJob[]
+  agentRuns           AgentRun[]
+  agentActions        AgentAction[]
+  actionPolicies      ActionPolicy[]
+  agentSettings       AgentSettings?
+  cases               Case[]
+  contractors         Contractor[]
 
   @@map("users")
 }
@@ -67,6 +75,7 @@ model Property {
   events       Event[]
   ownerships   PropertyOwnership[]
   settlements  Settlement[]
+  cases        Case[]
 
   @@map("properties")
 }
@@ -83,7 +92,9 @@ model Tenant {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
-  leases Lease[]
+  leases       Lease[]
+  cases        Case[]
+  emailAliases TenantEmailAlias[]
 
   @@map("tenants")
 }
@@ -381,6 +392,304 @@ model EmailLog {
 
   @@index([emailType, status])
   @@map("email_logs")
+}
+
+// ---------------------------------------------------------------------------
+// AI estate agent (see docs/plans/2026-11-28-ai-estate-agent-design.md)
+// Every row is keyed by userId so the agent can become a multi-landlord feature.
+// JSON-ish columns are stored as TEXT (SQLite) and validated with the Zod
+// schemas in shared/validation/agent/.
+// ---------------------------------------------------------------------------
+
+/// A connected external account. `type` is "imap" for v1.
+model Integration {
+  id                   String    @id @default(uuid())
+  userId               String    @map("user_id")
+  type                 String
+  /// active | error | paused
+  status               String    @default("active")
+  /// JSON: hosts, ports, username, from address, folder names.
+  config               String    @default("{}")
+  /// AES-256-GCM (services/encryption.ts) of the JSON credential blob.
+  encryptedCredentials String    @map("encrypted_credentials")
+  lastUid              Int?      @map("last_uid")
+  uidValidity          String?   @map("uid_validity")
+  lastSyncAt           DateTime? @map("last_sync_at")
+  lastError            String?   @map("last_error")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@map("integrations")
+}
+
+/// Per-user agent preferences. Absent row means defaults.
+model AgentSettings {
+  id               String   @id @default(uuid())
+  userId           String   @unique @map("user_id")
+  paused           Boolean  @default(false)
+  /// "HH:MM" in the landlord's local time; both null = no quiet hours.
+  quietHoursStart  String?  @map("quiet_hours_start")
+  quietHoursEnd    String?  @map("quiet_hours_end")
+  timezone         String   @default("Europe/London")
+  monthlyBudgetGbp Float    @default(10) @map("monthly_budget_gbp")
+  signature        String   @default("")
+  dailyDigest      Boolean  @default(false) @map("daily_digest")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("agent_settings")
+}
+
+/// A fired trigger awaiting processing.
+model AgentJob {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  type           String
+  payload        String    @default("{}")
+  /// pending | claimed | done | failed | dead
+  status         String    @default("pending")
+  attempts       Int       @default(0)
+  maxAttempts    Int       @default(3) @map("max_attempts")
+  claimedAt      DateTime? @map("claimed_at")
+  runAfter       DateTime  @default(now()) @map("run_after")
+  idempotencyKey String    @unique @map("idempotency_key")
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs AgentRun[]
+
+  @@index([status, runAfter])
+  @@index([userId])
+  @@map("agent_jobs")
+}
+
+/// One workflow execution - the audit trail.
+model AgentRun {
+  id               String    @id @default(uuid())
+  userId           String    @map("user_id")
+  jobId            String?   @map("job_id")
+  workflow         String
+  /// running | succeeded | failed | needs_attention
+  status           String    @default("running")
+  /// JSON array of step records (name, input/output summaries, usage).
+  steps            String    @default("[]")
+  inputTokens      Int       @default(0) @map("input_tokens")
+  outputTokens     Int       @default(0) @map("output_tokens")
+  cacheReadTokens  Int       @default(0) @map("cache_read_tokens")
+  cacheWriteTokens Int       @default(0) @map("cache_write_tokens")
+  /// LLM + paid-API spend in GBP (converted from USD list prices).
+  costGbp          Float     @default(0) @map("cost_gbp")
+  error            String?
+  startedAt        DateTime  @default(now()) @map("started_at")
+  finishedAt       DateTime? @map("finished_at")
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job     AgentJob?     @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  actions AgentAction[]
+
+  @@index([userId, startedAt])
+  @@map("agent_runs")
+}
+
+/// Something the agent wants to do. A `proposed` row with requiresApproval is
+/// an approval-inbox item.
+model AgentAction {
+  id               String    @id @default(uuid())
+  userId           String    @map("user_id")
+  runId            String?   @map("run_id")
+  caseId           String?   @map("case_id")
+  /// create_case | add_case_note | notify_landlord | send_ack | draft_reply |
+  /// send_reply | request_quote | accept_quote | add_contractor
+  type             String
+  /// proposed | approved | rejected | sending | sent | failed | executed | undone
+  status           String    @default("proposed")
+  /// low | medium | high
+  riskTier         String    @default("low") @map("risk_tier")
+  requiresApproval Boolean   @default(false) @map("requires_approval")
+  /// JSON as proposed by the workflow (recipient ids, subject, body...).
+  payload          String    @default("{}")
+  /// JSON of the landlord's edits, kept as feedback.
+  editedPayload    String?   @map("edited_payload")
+  rationale        String?
+  rejectionReason  String?   @map("rejection_reason")
+  /// Pre-generated RFC Message-ID, set before SMTP for at-most-once sends.
+  messageId        String?   @map("message_id")
+  /// Makes proposing idempotent across job retries (unique when set).
+  dedupeKey        String?   @unique @map("dedupe_key")
+  error            String?
+  result           String?
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  decidedAt        DateTime? @map("decided_at")
+  executedAt       DateTime? @map("executed_at")
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run  AgentRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  case Case?     @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([caseId])
+  @@index([status, messageId])
+  @@map("agent_actions")
+}
+
+/// Per user per action type: auto | approve | off. `locked` rows cannot be auto.
+model ActionPolicy {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  actionType String   @map("action_type")
+  mode       String
+  locked     Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, actionType])
+  @@map("action_policies")
+}
+
+/// A tenant matter (repair, complaint...) with a timeline of messages and actions.
+model Case {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  propertyId     String    @map("property_id")
+  tenantId       String?   @map("tenant_id")
+  title          String
+  summary        String    @default("")
+  /// repair | rent_payment | notice_to_quit | complaint | access_request | general | unclear
+  category       String
+  /// emergency | urgent | routine
+  urgency        String    @default("routine")
+  trade          String?
+  /// open | awaiting_contractor | scheduled | resolved
+  status         String    @default("open")
+  /// 0..1, how sure the triage was of the property/category.
+  confidence     Float?
+  needsAttention Boolean   @default(false) @map("needs_attention")
+  resolvedAt     DateTime? @map("resolved_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property    Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant      Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  messages    CaseMessage[]
+  actions     AgentAction[]
+  contractors CaseContractor[]
+
+  @@index([userId, status])
+  @@index([propertyId])
+  @@index([tenantId])
+  @@map("cases")
+}
+
+/// Timeline entry: inbound/outbound email, note, or system event.
+model CaseMessage {
+  id          String   @id @default(uuid())
+  caseId      String   @map("case_id")
+  /// email_in | email_out | note | event
+  kind        String
+  /// RFC 5322 Message-ID (angle brackets included) for threading.
+  messageId   String?  @map("message_id")
+  inReplyTo   String?  @map("in_reply_to")
+  /// JSON array of Message-IDs.
+  references  String   @default("[]")
+  fromAddress String?  @map("from_address")
+  toAddress   String?  @map("to_address")
+  subject     String?
+  body        String   @default("")
+  /// JSON array of {filename, contentType, size}.
+  attachments String   @default("[]")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+  @@index([messageId])
+  @@map("case_messages")
+}
+
+model Contractor {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  name          String
+  /// JSON array of trade slugs.
+  trades        String   @default("[]")
+  phone         String?
+  email         String?
+  website       String?
+  /// JSON array of postcode districts, e.g. ["SW1", "E14"].
+  areas         String   @default("[]")
+  gasSafeNumber String?  @map("gas_safe_number")
+  niceicNumber  String?  @map("niceic_number")
+  rateNotes     String?  @map("rate_notes")
+  preferred     Boolean  @default(false)
+  /// Landlord's own rating 1-5.
+  rating        Int?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cases CaseContractor[]
+
+  @@index([userId])
+  @@map("contractors")
+}
+
+/// A contractor considered for a case. `contractorId` is null for candidates
+/// found by Places/web search that are not (yet) in the directory.
+model CaseContractor {
+  id           String   @id @default(uuid())
+  caseId       String   @map("case_id")
+  contractorId String?  @map("contractor_id")
+  /// directory | places | web
+  source       String
+  name         String
+  phone        String?
+  email        String?
+  website      String?
+  /// Web-search results are unverified.
+  verified     Boolean  @default(false)
+  /// Flag text, e.g. "verify on Gas Safe register".
+  flags        String   @default("[]")
+  rank         Int?
+  /// shortlisted | quote_requested | quoted | hired | declined
+  status       String   @default("shortlisted")
+  quotedAmount Float?   @map("quoted_amount")
+  availability String?
+  cost         Float?
+  outcome      String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  case       Case        @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  contractor Contractor? @relation(fields: [contractorId], references: [id], onDelete: SetNull)
+
+  @@index([caseId])
+  @@index([contractorId])
+  @@map("case_contractors")
+}
+
+/// Extra sender addresses a tenant may write from (partner, work email).
+model TenantEmailAlias {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  email     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@index([email])
+  @@map("tenant_email_aliases")
 }
 
 /// Instance-level Monzo OAuth client configuration, filled in by an admin

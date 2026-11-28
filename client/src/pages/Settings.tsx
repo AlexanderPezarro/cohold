@@ -31,6 +31,7 @@ import { ImportProgressDialog, MonzoSetupWizard } from '../components/composed/b
 import { useMonzoSetup } from '../hooks/useMonzoSetup';
 import { ConfirmDialog } from '../components/composed/ConfirmDialog';
 import { ApiKeysSection } from './settings/ApiKeysSection';
+import { AgentSection } from './settings/AgentSection';
 import styles from './Settings.module.scss';
 
 export const Settings: React.FC = () => {
@@ -591,6 +592,8 @@ export const Settings: React.FC = () => {
             )}
           </Card.Content>
         </Card>
+
+        <AgentSection />
 
         <ApiKeysSection />
 

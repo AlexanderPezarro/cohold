@@ -1,0 +1,14 @@
+@use '../../../styles/variables' as *;
+
+.locked {
+  opacity: 0.6;
+  background: $color-background;
+}
+
+.lockedLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-1;
+  color: $color-text-secondary;
+  font-size: $font-size-body2;
+}
